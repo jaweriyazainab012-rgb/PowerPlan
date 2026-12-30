@@ -1,3 +1,13 @@
+"""Hash table with chaining (own implementation, no dict inside).
+
+Each bucket is a chain of linked nodes. Two keys that land in the same bucket
+sit in the same chain. The table doubles its size when it gets too full, so
+chains stay short.
+Average: put / get / remove = O(1).  Worst case (all keys in one chain) = O(n).
+It also behaves like a dict (items, keys, [], in, len), so screens can use it directly.
+"""
+
+
 class _Node:
     def __init__(self, key, value, next=None):
         self.key = key

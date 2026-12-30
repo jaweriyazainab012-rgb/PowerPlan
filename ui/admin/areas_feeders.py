@@ -4,6 +4,7 @@ from PyQt5.QtWidgets import QComboBox, QHeaderView, QLineEdit
 from PyQt5.QtCore import Qt
 from data.seed_data import AREAS, EDGES, OUT
 from services.activity_log import L
+from services.directory import search_areas
 from services.network import connected
 from ui.base_page import Page
 from ui.widgets import btn, card, cellw, field, fill, hrow, spin, table
@@ -59,6 +60,8 @@ class Feeders(Page):
         self.app.refresh()
 
     def delete(self, i):
+        if not 0 <= i < len(EDGES):          # stale button (for example a double click)
+            return self.app.refresh()
         a, b, w = EDGES[i]
         if not connected(EDGES[:i] + EDGES[i + 1:]):
             return self.msg(f"Cannot remove {AREAS[a][0]} - {AREAS[b][0]}: part of the network would be cut off.", True)
@@ -70,7 +73,7 @@ class Feeders(Page):
     def refresh(self):
         q = self.q.text().strip().lower()
         rows = [(AREAS[k][0], k, sum(1 for a, b, _ in EDGES if k in (a, b)), f"{sum(y - x for x, y in OUT[k]):g}")
-                for k in sorted(AREAS, key=lambda k: AREAS[k][0]) if AREAS[k][0].lower().startswith(q)]
+                for k in search_areas(q)]   # BST directory, in-order by name
         fill(self.at, rows, 50, "No area matches")
         out = []
         for i, (a, b, w) in enumerate(EDGES):

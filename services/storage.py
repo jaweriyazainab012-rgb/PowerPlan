@@ -30,6 +30,7 @@ def save_state(path=None):
         d["users"] = {n: list(v) for n, v in USERS.items()}
         d["out"] = OUT
         d["edges"] = [list(e) for e in EDGES]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(d, f, indent=1)
         return True

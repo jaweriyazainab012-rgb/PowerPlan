@@ -1,63 +1,42 @@
-"""Feeder network: Dijkstra, BFS/DFS fault check, Kruskal cable layout."""
+"""Feeder network: shortest routes, cable layouts and the fault check, on our own graph classes."""
 
+from dsa.graph import Graph
+from dsa.dijkstra import dijkstra as _dijkstra, shortest_path
+from dsa.kruskal import kruskal as _kruskal
+from dsa.prim import prim as _prim
 from data.seed_data import AREAS, EDGES, OUT, S
 from services.planner import has_power, hhmm
 
 
-def dijkstra(src):  # DSA: your own Dijkstra (min-heap)
-    d, pv, done = {k: 1e9 for k in AREAS}, {}, set()
-    d[src] = 0
-    while True:
-        u = min((k for k in d if k not in done), key=lambda k: d[k], default=None)
-        if u is None or d[u] >= 1e9:
-            break
-        done.add(u)
-        for a, b, w in EDGES:
-            v = b if a == u else a if b == u else None
-            if v and d[u] + w < d[v]:
-                d[v], pv[v] = d[u] + w, u
-    return d, pv
+def network(edges=None):
+    """The feeder network as an undirected weighted graph (areas = vertices, cables = edges)."""
+    return Graph.from_edges(list(AREAS), EDGES if edges is None else edges)
+
+
+def dijkstra(src):
+    """Km from src to every area, and the step before each area."""
+    return _dijkstra(network(), src)
 
 
 def route(s, g):
-    d, pv = dijkstra(s)
-    p = [g]
-    while p[0] != s:
-        p.insert(0, pv[p[0]])
-    return p, d[g]
+    """(areas on the shortest way from s to g, km)."""
+    return shortest_path(network(), s, g)
 
 
-def kruskal():  # DSA: your own MST (union-find)
-    par = {k: k for k in AREAS}
-
-    def f(x):
-        while par[x] != x:
-            x = par[x]
-        return x
-    out, tot = set(), 0
-    for a, b, w in sorted(EDGES, key=lambda e: e[2]):
-        if f(a) != f(b):
-            par[f(a)] = f(b)
-            out.add(frozenset((a, b)))
-            tot += w
-    return out, tot
+def kruskal():
+    """Cheapest cable layout joining every area (Kruskal + union-find): (set of cables, total km)."""
+    return _kruskal(list(AREAS), EDGES)
 
 
-def fault_areas():  # DSA: BFS over neighbouring reports
-    seen, bad = set(), set()
-    for s in S["reports"]:
-        if s in seen:
-            continue
-        comp, q = [], [s]
-        seen.add(s)
-        while q:
-            u = q.pop(0)
-            comp.append(u)
-            for a, b, _ in EDGES:
-                v = b if a == u else a if b == u else None
-                if v and v in S["reports"] and v not in seen:
-                    seen.add(v)
-                    q.append(v)
+def prim():
+    """Same job with Prim's algorithm. The total km must match Kruskal's."""
+    return _prim(network())
+
+
+def fault_areas():
+    """Areas in a suspected feeder fault: reported areas that touch each other in groups of 3 or more (BFS)."""
+    bad = set()
+    for comp in network().components(S["reports"]):
         if len(comp) >= 3:
             bad |= set(comp)
     return bad
@@ -73,16 +52,4 @@ def area_status(k, t):
 
 def connected(edges):
     """DFS over the feeder network: is every area still reachable?"""
-    adj = {k: [] for k in AREAS}
-    for a, b, _ in edges:
-        adj[a].append(b)
-        adj[b].append(a)
-    start = next(iter(AREAS))
-    seen, st = {start}, [start]
-    while st:
-        u = st.pop()
-        for v in adj[u]:
-            if v not in seen:
-                seen.add(v)
-                st.append(v)
-    return len(seen) == len(AREAS)
+    return network(edges).is_connected()

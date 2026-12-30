@@ -2,6 +2,7 @@
 
 from data.seed_data import AREAS, S
 from services.activity_log import L
+from services.fault_flow import fault_report
 from services.network import fault_areas
 from ui.base_page import Page
 from ui.graph_view import GraphView
@@ -46,7 +47,9 @@ class FaultMap(Page):
             if not any(x[0] == k for x in S["tix"]):
                 S["tix"].append([k, 3])
         names = ", ".join(AREAS[k][0] for k in bad)
-        S["inbox"].enqueue(f"Feeder fault confirmed: {names}. Crews are working on it.")
+        fr = fault_report()
+        feeds = ", ".join(AREAS[k][0] for k in fr["downstream"])
+        S["inbox"].enqueue(f"Feeder fault confirmed: {names}. Cause: {fr['feeder']}, which supplies {feeds}. Crews are working on it.")
         L("Fault confirmed: " + names)
         self.sticky = True
         self.msg(f"Fault confirmed. Tickets created and users warned: {names}", kind="danger")
@@ -63,7 +66,10 @@ class FaultMap(Page):
         self.g.hn, self.g.bad, self.g.hl = set(S["reports"]), bad, set()
         if not self.sticky:
             if bad:
-                self.msg("FEEDER FAULT SUSPECTED: " + ", ".join(AREAS[k][0] for k in bad), kind="danger")
+                fr = fault_report()
+                more = [AREAS[k][0] for k in fr["downstream"] if k not in bad]
+                self.msg("FEEDER FAULT SUSPECTED: " + ", ".join(AREAS[k][0] for k in bad) + f". Likely cause: {fr['feeder']}"
+                         + (", which also supplies " + ", ".join(more) if more else ""), kind="danger")
             else:
                 self.msg(f"{len(S['reports'])} report(s) so far. Three connected areas raise a fault."
                          + (" Click areas on the map to add or remove reports." if self.clickable else ""), kind="info")

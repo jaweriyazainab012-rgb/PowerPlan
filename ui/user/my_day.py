@@ -111,7 +111,7 @@ class MyDay(Page):
             self.write_csv(path)
 
     def write_csv(self, path):
-        with open(path, "w", newline="") as f:
+        with open(path, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
             w.writerow(["Start", "End", "Task"])
             for a, b, tk in make_plan(S["area"], S["tasks"])[0]:

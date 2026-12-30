@@ -1,7 +1,7 @@
 """Cable Planner screen."""
 
 from data.seed_data import AREAS, EDGES
-from services.network import kruskal
+from services.network import kruskal, prim
 from ui.base_page import Page
 from ui.graph_view import GraphView
 from ui.widgets import ListBox, card, hrow
@@ -24,7 +24,8 @@ class Cables(Page):
 
     def refresh(self):
         self.g.hl, tot = kruskal()
-        self.msg(f"Cheapest layout: {len(self.g.hl)} lines, {tot:.1f} km in total", kind="info")
+        _, ptot = prim()
+        self.msg(f"Cheapest layout: {len(self.g.hl)} lines, {tot:.1f} km in total. Kruskal and Prim agree: {abs(tot - ptot) < 1e-9}", kind="info")
         ws = {frozenset((a, b)): w for a, b, w in EDGES}
         self.lst.set([(" - ".join(AREAS[k][0] for k in sorted(e)), "primary", (f"{ws[e]:g} km", "info"))
                       for e in sorted(self.g.hl, key=lambda e: ws[e])])

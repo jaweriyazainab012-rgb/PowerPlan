@@ -1,6 +1,7 @@
 """My Home journal: real outages against the official timetable."""
 
 from datetime import datetime, timedelta
+from dsa.red_black_tree import RedBlackTree
 from data.seed_data import OUT, S
 
 
@@ -8,14 +9,27 @@ def in_slot(k, t):
     return any(a <= t < b for a, b in OUT[k])
 
 
+def _journal_tree():
+    """Red-black tree of the journal, key = (day, start hour, arrival number)."""
+    tree = RedBlackTree()
+    for i, e in enumerate(S["home"]):
+        tree.insert((e["d"], e["a"], i), e)
+    return tree
+
+
 def home_log():
-    """Journal in time order.  DSA: AVL / red-black tree keyed by (day, start); in-order walk gives this list,
-    and the tree's interval search rejects overlapping entries."""
-    return sorted(S["home"], key=lambda e: (e["d"], e["a"]))
+    """Journal in time order: in-order walk of the red-black tree."""
+    return [e for _, e in _journal_tree().inorder()]
 
 
 def home_overlaps(e):
-    return any(x["d"] == e["d"] and e["a"] < x["b"] and e["b"] > x["a"] for x in S["home"])
+    """True if the new entry overlaps one already in the journal. Only its two neighbours in the tree need checking."""
+    tree = _journal_tree()
+    before = tree.floor((e["d"], e["a"], float("inf")))      # last entry starting at or before it
+    if before and before[1]["d"] == e["d"] and before[1]["b"] > e["a"]:
+        return True
+    after = tree.ceiling((e["d"], e["a"], float("inf")), strict=True)   # first entry starting after it
+    return bool(after and after[1]["d"] == e["d"] and after[1]["a"] < e["b"])
 
 
 def home_split(k, e):

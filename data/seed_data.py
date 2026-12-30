@@ -30,6 +30,11 @@ S = dict(user=None, role=None, area="JT", t=10.5, hist=[], redo=[], log=[], repo
                (-3, 10.5, 12), (-3, 15, 17), (-3, 20, 21), (-4, 10, 12), (-4, 15, 16.5), (-5, 10, 12.75), (-5, 20.25, 21.5), (-6, 15, 17)]])
 
 
+# Power supply: Grid -> feeder -> area (used by the directed power-flow graph)
+FEEDER_OF = {"JT": "Feeder 1", "WT": "Feeder 1", "FT": "Feeder 2", "PS": "Feeder 2",
+             "MT": "Feeder 3", "GB": "Feeder 3", "DH": "Feeder 4", "LB": "Feeder 4"}
+
+
 DEVICES = [("Wi-Fi router", 15), ("Laptop", 45), ("LED bulb", 10), ("Fan", 40), ("Fridge", 120)]  # DSA: max-heap by priority
 
 

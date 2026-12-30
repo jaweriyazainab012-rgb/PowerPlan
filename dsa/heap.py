@@ -1,5 +1,12 @@
-#MaxHeap  : most urgent task, UPS device priority, technician tickets by severity.
-#MinHeap  : smallest distance first (used later by Dijkstra).
+"""Binary heaps (own implementation, array based).
+
+MaxHeap  : most urgent task, UPS device priority, technician tickets by severity.
+MinHeap  : smallest distance first (used later by Dijkstra).
+push / pop = O(log n), peek = O(1).
+Each entry is (priority, item). Priorities can be tuples, e.g. (urgency, -arrival_index),
+so equal priorities come out in arrival order.
+"""
+
 
 class MaxHeap:
     def __init__(self):

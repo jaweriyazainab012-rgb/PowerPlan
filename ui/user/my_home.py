@@ -102,7 +102,7 @@ class Home(Page):
 
     def write_csv(self, path):
         k, sm = S["area"], home_summary(S["area"])
-        with open(path, "w", newline="") as f:
+        with open(path, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
             w.writerow(["Date", "Start", "End", "Hours", "Within timetable (h)", "Outside timetable (h)"])
             for e in sm["log"]:

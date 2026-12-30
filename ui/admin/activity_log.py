@@ -65,7 +65,7 @@ class LogBackup(Page):
             self.write_csv(path)
 
     def write_csv(self, path):
-        with open(path, "w", newline="", encoding="utf-8") as f:
+        with open(path, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
             w.writerow(["Time", "Event"])
             for x in reversed(S["log"]):

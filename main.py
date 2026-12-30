@@ -1,7 +1,8 @@
 """PowerPlan: start the app."""
 
 import sys
-from PyQt5.QtWidgets import QApplication, QStackedWidget
+import traceback
+from PyQt5.QtWidgets import QApplication, QMessageBox, QStackedWidget
 from PyQt5.QtGui import QFont
 from data.seed_data import S
 from services.activity_log import L
@@ -46,6 +47,12 @@ if __name__ == "__main__":
     if "--fresh" not in sys.argv:
         load_state()
     app = QApplication(sys.argv)
+
+    def crash_guard(kind, value, tb):
+        """An unexpected error shows a message instead of closing the whole app."""
+        traceback.print_exception(kind, value, tb)
+        QMessageBox.warning(None, "PowerPlan", "Something unexpected happened, so the last action was cancelled.\nYour saved data is safe. Please try again.")
+    sys.excepthook = crash_guard
     app.setFont(QFont("Segoe UI", 12))
     app.setStyleSheet(build_style())
     w = Window()

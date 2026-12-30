@@ -1,2 +1,5 @@
 __pycache__/
+*.pyc
 data/*.json
+powerplan_data.json
+powerplan_backup.json

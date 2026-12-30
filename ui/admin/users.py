@@ -5,6 +5,7 @@ from PyQt5.QtCore import Qt
 from data.seed_data import S
 from services.activity_log import L
 from services.auth import USERS, new_user
+from services.directory import search_users
 from ui.base_page import Page
 from ui.widgets import btn, card, cellw, field, fill, hrow, pill, table
 
@@ -64,7 +65,7 @@ class Users(Page):
 
     def refresh(self):
         q = self.q.text().strip().lower()
-        names = sorted(n for n in USERS if n.startswith(q))  # DSA: BST in-order
+        names = search_users(q)  # BST: in-order walk of the names that start with q
         rows = []
         for n in names:
             d = None

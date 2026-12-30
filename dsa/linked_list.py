@@ -1,3 +1,11 @@
+"""Singly linked list (own implementation).
+
+Used for: daily timeline, favourite areas + recently viewed areas, activity log.
+prepend / append at the end (tail pointer) = O(1).  search / remove = O(n).
+It supports len(), iteration, `in`, indexing and slicing so screens can use it like a list.
+"""
+
+
 class _Node:
     def __init__(self, value, next=None):
         self.value = value

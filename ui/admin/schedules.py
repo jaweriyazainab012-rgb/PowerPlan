@@ -5,6 +5,7 @@ from PyQt5.QtCore import Qt
 from data.seed_data import AREAS, OUT
 from services.activity_log import L
 from services.planner import hhmm
+from services.schedules import add_slot, delete_slot
 from ui.base_page import Page
 from ui.widgets import btn, card, cellw, field, fill, hrow, spin, table
 
@@ -54,17 +55,18 @@ class Schedules(Page):
             return self.msg("Pick an area first.", True)
         if not a < b:
             return self.msg("The end time must be after the start time.", True)
-        if any(a < y and b > x for x, y in OUT[k]):
+        if not add_slot(k, a, b):            # AVL tree: checks the neighbouring slots, keeps time order
             return self.msg("This slot overlaps an existing outage. Change the times or delete the old slot.", True)
-        OUT[k].append([a, b])
-        OUT[k].sort()
         L(f"Added outage {hhmm(a)}-{hhmm(b)} in {AREAS[k][0]}")
         self.msg(f"Added {hhmm(a)} - {hhmm(b)} to {AREAS[k][0]}", kind="ok")
         self.app.refresh()
 
     def delete(self, i):
         k = self.cb.currentData()
-        a, b = OUT[k].pop(i)
+        if not k or not 0 <= i < len(OUT[k]):   # stale button (double click, or the search matched no area)
+            return self.app.refresh()
+        a, b = OUT[k][i]
+        delete_slot(k, a)
         L(f"Deleted outage {hhmm(a)}-{hhmm(b)} in {AREAS[k][0]}")
         self.app.refresh()
 
