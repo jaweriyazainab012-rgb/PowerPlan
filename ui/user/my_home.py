@@ -1,6 +1,7 @@
 """My Home screen."""
 
 import csv
+from datetime import datetime
 from PyQt5.QtWidgets import QAbstractSpinBox, QComboBox, QFileDialog, QHeaderView, QTimeEdit
 from PyQt5.QtCore import QTime, Qt
 from data.seed_data import AREAS, S
@@ -10,6 +11,12 @@ from services.planner import hhmm
 from ui.base_page import Page
 from ui.charts import HourStrip
 from ui.widgets import Stat, btn, card, cellw, field, fill, hrow, lab, pill, table
+
+
+def now_hours():
+    """The computer's real time in hours, to the minute."""
+    n = datetime.now()
+    return n.hour + n.minute / 60
 
 
 class Home(Page):
@@ -49,7 +56,10 @@ class Home(Page):
         ll.addWidget(lab("Or add one you missed", "hint"))
         self.day = QComboBox()
         self.day.addItems(["Today", "Yesterday"] + [f"{i} days ago" for i in range(2, 7)])
-        self.a, self.bb = QTimeEdit(QTime(20, 0)), QTimeEdit(QTime(21, 0))
+        # the form starts on the last hour, never on a time that is still to come
+        now = QTime.currentTime()
+        start = QTime(now.hour() - 1, now.minute()) if now.hour() else QTime(0, 0)
+        self.a, self.bb = QTimeEdit(start), QTimeEdit(QTime(now.hour(), now.minute()))
         for w in (self.a, self.bb):
             w.setDisplayFormat("HH:mm")
             w.setButtonSymbols(QAbstractSpinBox.NoButtons)
@@ -67,6 +77,8 @@ class Home(Page):
         e = dict(d=d, a=a, b=b)
         if not a < b:
             self.msg("The end time must be after the start time.", True)
+        elif d == 0 and b > now_hours() + .001:
+            self.msg(f"{hhmm(b)} has not come yet today. Enter a past time, or choose an earlier day.", True)
         elif home_overlaps(e):
             self.msg("That overlaps another entry on the same day.", True)
         else:
@@ -84,15 +96,17 @@ class Home(Page):
             self.app.refresh()
 
     def live(self):
+        if S["t"] > now_hours() + .001:
+            return self.msg("The clock is showing a future time. Press 'Now' first.", True)
         if S["live"] is None:
             S["live"] = S["t"]
             self.msg(f"Outage started at {hhmm(S['t'])}. Tap again when the power is back.", kind="warn")
         else:
             a, b = S["live"], S["t"]
             if b <= a:
-                return self.msg("Power-back time must be after the start time. Move the clock forward.", True)
-            S["live"] = None
-            self.entry(0, a, b)
+                return self.msg("Power-back time must be after the start time. Wait at least a minute, then tap again.", True)
+            if self.entry(0, a, b):
+                S["live"] = None          # a rejected entry keeps the outage running
         self.app.refresh()
 
     def export(self):
@@ -107,7 +121,7 @@ class Home(Page):
             w.writerow(["Date", "Start", "End", "Hours", "Within timetable (h)", "Outside timetable (h)"])
             for e in sm["log"]:
                 s, u = home_split(k, e)
-                w.writerow([home_date(e["d"]), hhmm(e["a"]), hhmm(e["b"]), f"{e['b'] - e['a']:g}", f"{s:g}", f"{u:g}"])
+                w.writerow([home_date(e["d"]), hhmm(e["a"]), hhmm(e["b"]), f"{e['b'] - e['a']:.2f}", f"{s:.2f}", f"{u:.2f}"])
             w.writerow(["TOTAL", "", "", f"{sm['actual']:g}", f"{sm['sch_h']:g}", f"{sm['uns_h']:g}"])
         self.msg(f"Report saved: {path}", kind="ok")
 
@@ -134,7 +148,7 @@ class Home(Page):
             kind = pill("Scheduled", "neutral") if uns < .01 else pill("Unscheduled", "bad") if sch < .01 else pill("Ran long", "warn")
             d = btn("Remove", "dghost")
             d.clicked.connect(lambda _, x=e: (S["home"].remove(x), self.app.refresh()))
-            rows.append((home_date(e["d"]), hhmm(e["a"]), hhmm(e["b"]), f"{e['b'] - e['a']:g} h", cellw(kind), cellw(d, Qt.AlignRight)))
+            rows.append((home_date(e["d"]), hhmm(e["a"]), hhmm(e["b"]), f"{round((e['b'] - e['a']) * 60)} min", cellw(kind), cellw(d, Qt.AlignRight)))
         fill(self.t, rows, 50)
         live = S["live"] is not None
         self.live_btn.setObjectName("okbtn" if live else "primary")

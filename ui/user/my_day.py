@@ -53,7 +53,10 @@ class MyDay(Page):
         self.name = QLineEdit()
         self.name.setPlaceholderText("e.g. Submit assignment")
         self.name.returnPressed.connect(self.add)
-        self.hrs = spin(.25, 8, 1, .25, " h")
+        self.hrs = spin(0, 8, 1, 1, " h")
+        self.mins = spin(0, 55, 0, 5, " min")
+        self.hrs.setDecimals(0)
+        self.mins.setDecimals(0)
         self.urg = QComboBox()
         self.urg.addItems(["High", "Medium", "Low"])
         self.pw = QCheckBox("Needs electricity")
@@ -61,7 +64,7 @@ class MyDay(Page):
         add = btn("Add to my plan", "primary")
         add.clicked.connect(self.add)
         al.addLayout(field("Task name", self.name))
-        al.addLayout(hrow(field("Time needed", self.hrs), field("Urgency", self.urg)))
+        al.addLayout(hrow(field("Hours", self.hrs), field("Minutes", self.mins), field("Urgency", self.urg)))
         al.addWidget(self.pw)
         al.addWidget(add)
         al.addWidget(lab("High = must be done today, Medium = can wait, Low = optional", "hint", True))
@@ -81,9 +84,12 @@ class MyDay(Page):
         n = self.name.text().strip()
         if not n:
             return self.msg("Type a task name first.", True)
+        d = self.hrs.value() + self.mins.value() / 60
+        if d <= 0:
+            return self.msg("Enter the time needed, for example 0 h 30 min.", True)
         S["hist"].push([dict(x) for x in S["tasks"]])
         S["redo"].clear()
-        S["tasks"].append(dict(n=n, d=self.hrs.value(), u=3 - self.urg.currentIndex(), p=int(self.pw.isChecked())))
+        S["tasks"].append(dict(n=n, d=d, u=3 - self.urg.currentIndex(), p=int(self.pw.isChecked())))
         self.name.clear()
         L("Task added: " + n)
         self.msg(f"Task added: {n}. Your plan has been rebuilt.", kind="ok")
@@ -151,4 +157,4 @@ class MyDay(Page):
         else:
             rows = [("No more outages today. Charge everything now.", "ok", None)]
         self.prep.set(rows)
-        self.tl.update()
+        self.tl.fit()

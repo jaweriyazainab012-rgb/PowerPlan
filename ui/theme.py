@@ -117,6 +117,18 @@ QToolTip{{background:{c['text']};color:{c['surface']};border:none;padding:6px 8p
 #okbtn{{background:{c['ok']};color:{c['onp']};border:none;border-bottom:3px solid {rgba(c['ok'], .6)};border-radius:4px;padding:11px 22px 9px 22px;font-size:16px;font-weight:700;}}
 #okbtn:hover{{background:{rgba(c['ok'], .85)};}}
 #timechip{{background:{c['surface2']};border:1px solid {c['muted']};border-radius:4px;padding:6px 12px;font-family:{MONO};font-size:18px;font-weight:700;}}
+#clockbar{{background:{c['surface2']};border-bottom:3px solid {c['primary']};}} #clockbar QLabel{{background:transparent;}}
+#bigtime{{font-family:{MONO};font-size:44px;font-weight:700;color:{c['primary']};}}
+#clockmode{{font-size:14px;font-weight:700;color:{c['muted']};}}
+#playbtn{{background:{c['primary']};color:{c['onp']};border:none;border-radius:6px;font-size:22px;font-weight:700;}}
+#playbtn:hover{{background:{c['primary_d']};}}
+#nowbtn{{background:{c['surface']};color:{c['primary']};border:2px solid {c['primary']};border-radius:6px;font-size:20px;font-weight:700;}}
+#nowbtn:hover{{background:{rgba(c['primary'], .15)};}}
+#timeslider::groove:horizontal{{height:12px;background:{c['line']};border-radius:6px;}}
+#timeslider::sub-page:horizontal{{background:{c['primary']};border-radius:6px;}}
+#timeslider::handle:horizontal{{background:{c['text']};width:24px;height:32px;margin:-10px 0;border-radius:6px;}}
+QMessageBox{{background:{c['surface']};}} QMessageBox QLabel{{background:transparent;color:{c['text']};}}
+QMessageBox QPushButton{{background:{c['primary']};color:{c['onp']};border:none;border-radius:4px;padding:8px 28px;font-weight:700;}}
 #loginright{{background:{c['surface']};}} #loginright QLabel{{background:transparent;}}
 #loginbrand{{background:{c['side']};border-right:10px solid {c['primary']};}}
 #tile{{background:{c['surface']};border:2px solid {c['line']};border-left:10px solid {c['primary']};border-radius:6px;}}

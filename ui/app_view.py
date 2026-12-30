@@ -1,6 +1,7 @@
 """Main window after login: sidebar, menus, top bar."""
 
 from PyQt5.QtWidgets import QApplication, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QPushButton, QScrollArea, QSlider, QStackedWidget, QVBoxLayout, QWidget
+from datetime import datetime 
 from PyQt5.QtCore import QTimer, Qt
 from data.seed_data import AREAS, OUT, S
 from services.fault_flow import top_ticket
@@ -23,6 +24,7 @@ from ui.technician.fault_map import FaultMap
 from ui.technician.my_tickets import Tickets
 from ui.technician.repair_route import RepairRoute
 from ui.technician.update_status import UpdateStatus
+from ui.clock_face import ClockFace
 from ui.theme import C, THEME, THEMES, build_style
 from ui.user.favourites import Favs
 from ui.user.inbox import Inbox
@@ -153,26 +155,38 @@ class AppView(QWidget):
         tl.addWidget(self.area)
         tl.addWidget(self.status)
         tl.addStretch()
-        tl.addWidget(lab("Time", "topl"))
+        # ---- clock bar: its own row, so the time controls are easy to find
+        cb = QFrame()
+        cb.setObjectName("clockbar")
+        cb.setFixedHeight(96)
+        cl = QHBoxLayout(cb)
+        cl.setContentsMargins(28, 10, 22, 10)
+        cl.setSpacing(18)
+        self.face = ClockFace()
         self.play = QPushButton("Play")
-        self.play.setObjectName("tbtn")
+        self.play.setObjectName("playbtn")
         self.play.setCursor(Qt.PointingHandCursor)
         self.play.setToolTip("Play the day")
-        self.play.setMinimumWidth(84)
+        self.play.setFixedSize(150, 56)
         self.play.clicked.connect(self.toggle_play)
         self.sl2 = QSlider(Qt.Horizontal)
-        self.sl2.setRange(24, 88)
-        self.sl2.setValue(42)
-        self.sl2.setFixedWidth(150)
-        self.sl2.setFixedHeight(30)
+        self.sl2.setObjectName("timeslider")
+        self.sl2.setRange(0, 95)
+        now = datetime.now()
+        self.sl2.setValue(now.hour * 4 + now.minute // 15)
+        self.sl2.setFixedHeight(40)
+        self.sl2.setCursor(Qt.PointingHandCursor)
         self.sl2.valueChanged.connect(self.set_time)
-        self.tchip = lab("", "timechip")
-        self.tchip.setFixedHeight(40)
-        self.tchip.setMinimumWidth(84)
-        self.tchip.setAlignment(Qt.AlignCenter)
-        for w in (self.play, self.sl2, self.tchip):
-            tl.addWidget(w)
-        tl.addSpacing(8)
+        self.nowb = QPushButton("Now")
+        self.nowb.setObjectName("nowbtn")
+        self.nowb.setCursor(Qt.PointingHandCursor)
+        self.nowb.setToolTip("Go back to the current time")
+        self.nowb.setFixedSize(120, 56)
+        self.nowb.clicked.connect(self.go_live)
+        cl.addWidget(self.face)
+        cl.addWidget(self.play)
+        cl.addWidget(self.sl2, 1)
+        cl.addWidget(self.nowb)
         self.bell = QPushButton("Inbox")
         self.bell.setObjectName("tbtn")
         self.bell.setCursor(Qt.PointingHandCursor)
@@ -188,6 +202,7 @@ class AppView(QWidget):
         tl.addWidget(self.bell)
         tl.addWidget(self.theme)
         rv.addWidget(top)
+        rv.addWidget(cb)
         sb = QHBoxLayout()
         sb.setContentsMargins(36, 18, 36, 0)
         self.strip = Alert(False)
@@ -199,6 +214,11 @@ class AppView(QWidget):
         self.timer = QTimer(self)
         self.timer.setInterval(170)
         self.timer.timeout.connect(self.tick)
+        self.live = True          # True: follow the computer's clock
+        self.clock = QTimer(self)
+        self.clock.setInterval(200)     # checked often so no second is skipped
+        self.clock.timeout.connect(self.sync_clock)
+        self.clock.start()
         self.sync_buttons()
 
     def sync_buttons(self):
@@ -219,6 +239,7 @@ class AppView(QWidget):
         if self.timer.isActive():
             self.timer.stop()
         else:
+            self.live = False
             if self.sl2.value() >= self.sl2.maximum():
                 self.sl2.setValue(self.sl2.minimum())
             self.timer.start()
@@ -271,7 +292,26 @@ class AppView(QWidget):
             if i >= 0:
                 self.area.setCurrentIndex(i)
         touch_area(S["area"])
-        self.set_time(self.sl2.value())
+        self.go_live()
+
+    def go_live(self):
+        self.timer.stop()
+        self.live = True
+        self.sync_buttons()
+        self.sync_clock(force=True)
+
+    def sync_clock(self, force=False):
+        if not self.live or not S["role"]:
+            return
+        now = datetime.now()
+        t = now.hour + now.minute / 60
+        if t == S["t"] and not force:
+            self.face.set_time(hhmm(t), now.second, True)   # only the seconds moved
+            return
+        self.sl2.blockSignals(True)
+        self.sl2.setValue(now.hour * 4 + now.minute // 15)
+        self.sl2.blockSignals(False)
+        self.show_time(t)
 
     def set_area(self):
         S["area"] = self.area.currentData()
@@ -279,8 +319,12 @@ class AppView(QWidget):
         self.refresh()
 
     def set_time(self, v):
-        S["t"] = v / 4
-        self.tchip.setText(hhmm(S["t"]))
+        self.live = False         # the slider or Play is simulating another time
+        self.show_time(v / 4)
+
+    def show_time(self, t):
+        S["t"] = t
+        self.face.set_time(hhmm(t), datetime.now().second if self.live else 0, self.live)
         self.refresh()
 
     def alert_strip(self):

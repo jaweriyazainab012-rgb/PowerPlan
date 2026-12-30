@@ -138,19 +138,43 @@ class Timeline(QWidget):
         super().__init__()
         self.setMinimumHeight(370)
 
+    def chips(self):
+        """Place each task label in the first row where it does not touch another one."""
+        fm = QFontMetrics(qf(12, QFont.DemiBold))
+        h, w = fm.height() + 14, self.width()
+        ends, out = [], []
+        for a, b, tk in make_plan(S["area"], S["tasks"])[0]:
+            left, right = (8 + (w - 16) * t / 24 for t in (a, b))
+            lw = fm.horizontalAdvance(f"{tk['n']}  {hhmm(a)}") + 48
+            lx = min(max(left, 8), w - 8 - lw)
+            row = next((i for i, e in enumerate(ends) if lx > e + 8), len(ends))
+            ends[row:row + 1] = [lx + lw]
+            out.append((a, b, tk, lx, 144 + row * (h + 10), lw, h))
+        return out, len(ends), h
+
+    def fit(self):
+        """Grow the chart so the labels never run into the legend."""
+        _, rows, h = self.chips()
+        self.setMinimumHeight(max(370, 144 + rows * (h + 10) + 60))
+        self.update()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit()
+
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         w = self.width()
-        x = lambda t: 8 + (w - 16) * (t - 6) / 16
+        x = lambda t: 8 + (w - 16) * t / 24
         top, bh = 60, 50
         p.setFont(QFont("Consolas", 11, QFont.Bold))
-        for h in range(6, 23, 2):
+        for h in range(0, 25, 2):
             p.setPen(QPen(QColor(C["line"]), 1, Qt.DashLine))
             p.drawLine(QPointF(x(h), top - 6), QPointF(x(h), self.height() - 44))
             p.setPen(QColor(C["muted"]))
-            al = Qt.AlignLeft if h == 6 else Qt.AlignRight if h == 22 else Qt.AlignCenter
-            lx0 = x(h) if h == 6 else x(h) - 64 if h == 22 else x(h) - 32
+            al = Qt.AlignLeft if h == 0 else Qt.AlignRight if h == 24 else Qt.AlignCenter
+            lx0 = x(h) if h == 0 else x(h) - 64 if h == 24 else x(h) - 32
             p.drawText(QRectF(lx0, 0, 64, 22), al | Qt.AlignVCenter, f"{h:02d}:00")
         bar = QRectF(8, top, w - 16, bh)
         clip = QPainterPath()
@@ -171,43 +195,32 @@ class Timeline(QWidget):
                 p.setPen(QColor("white"))
                 p.drawText(r, Qt.AlignCenter, "Outage")
         p.restore()
-        plan, _ = make_plan(S["area"], S["tasks"])
-        fm = QFontMetrics(qf(12, QFont.DemiBold))
-        ends, chips = [], []
-        for a, b, tk in plan:
+        chips = []
+        for a, b, tk, lx, ly, lw, ch in self.chips()[0]:
             col = QColor(C["primary"] if tk["p"] else C["ink"])
             blk = QRectF(x(a), top + bh + 12, max(8, x(b) - x(a)), 10)
             p.setPen(Qt.NoPen)
             p.setBrush(col)
             p.drawRect(blk)
-            text = f"{tk['n']}  {hhmm(a)}"
-            lw = fm.horizontalAdvance(text) + 42
-            lx = min(max(blk.left(), 8), w - 8 - lw)
-            row = next((i for i, e in enumerate(ends) if lx > e + 8), None)
-            if row is None:
-                ends.append(0)
-                row = len(ends) - 1
-            ends[row] = lx + lw
-            ly = top + bh + 34 + row * 48
             cx = min(max(blk.center().x(), lx + 14), lx + lw - 14)
             p.setPen(QPen(col, 2))
             p.drawLine(QPointF(blk.center().x(), blk.bottom()), QPointF(cx, ly))
-            chips.append((lx, ly, lw, col, text))
-        for lx, ly, lw, col, text in chips:
-            pill_r = QRectF(lx, ly, lw, 38)
+            chips.append((lx, ly, lw, ch, col, f"{tk['n']}  {hhmm(a)}"))
+        for lx, ly, lw, ch, col, text in chips:
+            pill_r = QRectF(lx, ly, lw, ch)
             p.setBrush(QColor(C["surface"]))
             p.setPen(QPen(QColor(C["muted"]), 1.5))
             p.drawRoundedRect(pill_r, 4, 4)
             p.setPen(Qt.NoPen)
             p.setBrush(col)
-            p.drawRect(QRectF(lx + 10, ly + 12, 14, 14))
+            p.drawRect(QRectF(lx + 10, ly + ch / 2 - 7, 14, 14))
             p.setPen(QColor(C["text"]))
             p.setFont(qf(12, QFont.DemiBold))
-            p.drawText(QRectF(lx + 32, ly, lw - 34, 38), Qt.AlignVCenter | Qt.AlignLeft, text)
+            p.drawText(QRectF(lx + 32, ly, lw - 34, ch), Qt.AlignVCenter | Qt.AlignLeft, text)
         nx = x(S["t"])
         p.setPen(QPen(QColor(C["text"]), 3))
         p.drawLine(QPointF(nx, top - 10), QPointF(nx, top + bh + 8))
-        chip = QRectF(nx - 32, top - 36, 64, 26)
+        chip = QRectF(min(max(nx - 32, 0), w - 64), top - 36, 64, 26)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(C["text"]))
         p.drawRoundedRect(chip, 4, 4)

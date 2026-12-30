@@ -51,7 +51,7 @@ if __name__ == "__main__":
     def crash_guard(kind, value, tb):
         """An unexpected error shows a message instead of closing the whole app."""
         traceback.print_exception(kind, value, tb)
-        QMessageBox.warning(None, "PowerPlan", "Something unexpected happened, so the last action was cancelled.\nYour saved data is safe. Please try again.")
+        QMessageBox.warning(None, "PowerPlan", "Something unexpected happened, so the last action was cancelled.\nYour saved data is safe. Please try again.\n\nDetails: " + f"{kind.__name__}: {value}")
     sys.excepthook = crash_guard
     app.setFont(QFont("Segoe UI", 12))
     app.setStyleSheet(build_style())
